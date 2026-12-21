@@ -1,0 +1,53 @@
+{
+  "name": "trencherai-x402-mcp",
+  "version": "0.1.0",
+  "description": "MCP server and agent skill for TrencherAI pay-per-call x402 v2 crypto intelligence endpoints (anti-bundler, cabal detection, dev holdings, token theses, AI scoring, smart money) paid in USDC on Base.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "bin": {
+    "trencherai-x402-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "SKILL.md"
+  ],
+  "scripts": {
+    "build": "tsc && chmod +x dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/index.js"
+  },
+  "keywords": [
+    "mcp",
+    "x402",
+    "base",
+    "usdc",
+    "crypto",
+    "anti-bundler",
+    "cabal",
+    "smart-money",
+    "trencherai",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/SoyNull/trencherai-x402-mcp#readme",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "viem": "^2.30.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SoyNull/trencherai-x402-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SoyNull/trencherai-x402-mcp/issues"
+  }
+}
