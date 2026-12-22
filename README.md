@@ -1,5 +1,7 @@
 # trencherai-x402-mcp
 
+[![TrencherAI x402 MCP server](https://glama.ai/mcp/servers/SoyNull/trencherai-x402-mcp/badges/score.svg)](https://glama.ai/mcp/servers/SoyNull/trencherai-x402-mcp)
+
 Zero-signup, pay-per-call **Model Context Protocol (MCP)** server and agent skill for **[TrencherAI](https://aitrencher.xyz)** deterministic on-chain crypto intelligence endpoints at `https://api.aitrencher.xyz`.
 
 Powered by **[x402 v2](https://www.x402.org/)** with gasless EIP-3009 USDC settlement on **Base** (`eip155:8453`). No API keys, no subscriptions, no rate-limit tiers — agents pay only for the exact calls they make (`$0.005`–`$0.03` USDC per call).
