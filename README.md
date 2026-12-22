@@ -1,24 +1,228 @@
 # trencherai-x402-mcp
 
-Zero-signup, pay-per-call **Model Context Protocol (MCP)** server and agent skill for **[TrencherAI](https://aitrencher.xyz)** on-chain crypto intelligence endpoints at `https://api.aitrencher.xyz`.
+Zero-signup, pay-per-call **Model Context Protocol (MCP)** server and agent skill for **[TrencherAI](https://aitrencher.xyz)** deterministic on-chain crypto intelligence endpoints at `https://api.aitrencher.xyz`.
 
-Powered by **[x402 v2](https://www.x402.org/)** with gasless EIP-3009 USDC settlement on **Base** (`eip155:8453`). No API keys, no subscriptions, no rate-limit tiers — agents pay only for the exact calls they make.
+Powered by **[x402 v2](https://www.x402.org/)** with gasless EIP-3009 USDC settlement on **Base** (`eip155:8453`). No API keys, no subscriptions, no rate-limit tiers — agents pay only for the exact calls they make (`$0.005`–`$0.03` USDC per call).
 
 > Want free real-time Telegram alerts for traders? Use **[@TrencherAiBot](https://t.me/TrencherAiBot)** on Telegram (free for all users).
 
 ---
 
+
+## Endpoint Catalog (10 endpoints, x402 v2, USDC on Base)
+
+### Trenching / Crypto Intelligence
+| MCP tool | Endpoint | Price | Key params |
+|---|---|---|---|
+| `pre_buy_check` | `GET /api/pre-buy-check` | $0.02 | `address`, `chain`, `maxInsiderPct` (25), `minScore` (65), `checks` (anti-bundler,score,thesis) |
+| `anti_bundler` | `GET /api/anti-bundler` | $0.02 | `address`, `chain`, `creator` |
+| `token_thesis` | `GET /api/thesis` | $0.01 | `address`, `chain`, `limit`, `news_hours` |
+| `score_token` | `GET /api/score-token` | $0.01 | `address` |
+| `hot_tokens` | `GET /api/hot-tokens` | $0.005 | `limit`, `min_score`, `hours` |
+| `smart_money_activity` | `GET /api/smart-money/activity` | $0.03 | `hours`, `limit` |
+
+### General Agent Utilities
+| MCP tool | Endpoint | Price | Key params |
+|---|---|---|---|
+| `url_to_markdown` | `GET /api/url-to-markdown` | $0.002 | `url`, `maxChars` (12000), `includeLinks`, `includeMeta` |
+| `domain_intel` | `GET /api/domain-intel` | $0.002 | `domain`, `checks` (dns,ssl,http) |
+
+### On-Chain Utilities
+| MCP tool | Endpoint | Price | Key params |
+|---|---|---|---|
+| `gas_tracker` | `GET /api/gas-tracker` | $0.001 | `chains` (base,ethereum,arbitrum,optimism) |
+| `wallet_profile` | `GET /api/wallet-profile` | $0.005 | `address`, `chain` (base), `include` (balances,code,nonce) |
+
+All endpoints are 100% deterministic (no LLM calls). Every parameter is optional except the target (`address`, `url`, `domain`), so agents can tune each call to their own strategy.
+
+## Examples
+
+```bash
+# Strict pre-buy check: fail above 15% insiders, require score 75, skip thesis
+curl -i "https://api.aitrencher.xyz/api/pre-buy-check?address=0x4ed4e862860bed51a9570b96d89af5e1b0efefed&maxInsiderPct=15&minScore=75&checks=anti-bundler,score"
+curl -i "https://api.aitrencher.xyz/api/url-to-markdown?url=https://example.com&maxChars=4000&includeLinks=false"
+curl -i "https://api.aitrencher.xyz/api/domain-intel?domain=aitrencher.xyz&checks=ssl,http"
+curl -i "https://api.aitrencher.xyz/api/gas-tracker?chains=base,optimism"
+curl -i "https://api.aitrencher.xyz/api/wallet-profile?address=0xd3c3b0b35a9252f438ac3c86ca0ce18caa02ccab&chain=base&include=balances,code"
+```
+
+Example `pre_buy_check` response (configurable):
+
+```json
+{
+  "address": "0x4ed4e862860bed51a9570b96d89af5e1b0efefed",
+  "chain": "base",
+  "verdict": "PASS",
+  "reasons": ["Clean anti-bundler check (CLEAN, cluster 0.0%, fresh 29%)", "Strong token score (82/100 >= minScore 65)"],
+  "config": { "maxInsiderPct": 25, "minScore": 65, "checks": ["anti-bundler", "score", "thesis"] },
+  "checkedAt": "2026-12-22T19:00:00.000Z"
+}
+```
+
+Example `gas_tracker` response:
+
+```json
+{
+  "chains": ["base", "ethereum"],
+  "data": {
+    "base": { "chainId": 8453, "gasPriceGwei": 0.0052, "priorityFeeGwei": 0.001, "estimatedSimpleTransferEth": "0.00000011", "estimatedSwapEth": "0.00000078" },
+    "ethereum": { "chainId": 1, "gasPriceGwei": 12.45, "priorityFeeGwei": 1, "estimatedSimpleTransferEth": "0.00026145", "estimatedSwapEth": "0.0018675" }
+  }
+}
+```
+
+
 ## Tools & Pricing (USDC on Base)
 
 | MCP Tool | Endpoint | Price (Base USDC) | Chains | What It Returns |
 | :--- | :--- | :---: | :--- | :--- |
-| `anti_bundler` | `GET /api/anti-bundler` | **$0.05** | Base, BSC, Solana | Anti-bundler score, `CLEAN`/`CAUTION`/`CABAL` verdict, `hardGate`, fresh wallet %, cluster %, on-chain dev holdings %, DexScreener metrics |
-| `token_thesis` | `GET /api/thesis` | **$0.03** | Base, BSC, Solana | Verified token theses, breaking news narrative match, OG vs copycat launcher check, or live feed mode (omit `address`) |
-| `score_token` | `GET /api/score-token` | **$0.05** | Base | 0–100 AI score, `BUY`/`WATCH`/`SKIP` recommendation, smart money signals, pattern win rate, launchpad context |
-| `hot_tokens` | `GET /api/hot-tokens` | **$0.02** | Base | Top-scoring Base tokens filtered by `min_score`, `hours`, and `limit` |
-| `smart_money_activity` | `GET /api/smart-money/activity` | **$0.10** | Base | Recent smart money wallet entries and accumulation movements on Base |
+| `pre_buy_check` | `GET /api/pre-buy-check` | **$0.02** | Base, BSC, Solana | **All-in-one pre-buy gate:** `PASS`/`WARN`/`FAIL` verdict, reasons, anti-bundler/dev holdings, token score, and thesis intelligence in one call |
+| `anti_bundler` | `GET /api/anti-bundler` | **$0.02** | Base, BSC, Solana | Anti-bundler score, `CLEAN`/`LOW_RISK`/`CAUTION`/`HIGH_RISK`/`AVOID_CABAL` verdict, `hardGate`, fresh wallet %, cluster %, on-chain dev holdings %, DexScreener metrics |
+| `token_thesis` | `GET /api/thesis` | **$0.01** | Base, BSC, Solana | Verified token theses, breaking news narrative match, OG vs copycat launcher check, or live feed mode (omit `address`) |
+| `score_token` | `GET /api/score-token` | **$0.01** | Base | 0–100 deterministic score, `BUY`/`WATCH`/`SKIP` recommendation, smart money signals, pattern win rate, launchpad context |
+| `hot_tokens` | `GET /api/hot-tokens` | **$0.005** | Base | Top-scoring Base tokens filtered by `min_score`, `hours`, and `limit` |
+| `smart_money_activity` | `GET /api/smart-money/activity` | **$0.03** | Base | Recent smart money wallet entries and accumulation movements on Base |
 
-Discovery manifest: [`https://api.aitrencher.xyz/.well-known/x402.json`](https://api.aitrencher.xyz/.well-known/x402.json)
+Discovery & Schema:
+- OpenAPI 3.1 (with live response examples): [`https://api.aitrencher.xyz/openapi.json`](https://api.aitrencher.xyz/openapi.json)
+- x402 v2 Manifest: [`https://api.aitrencher.xyz/.well-known/x402.json`](https://api.aitrencher.xyz/.well-known/x402.json)
+
+---
+
+## Example JSON Outputs
+
+### `pre_buy_check` (`GET /api/pre-buy-check` — $0.02 USDC)
+
+```json
+{
+  "address": "0x4ed4e862860bed51a9570b96d89af5e1b0efefed",
+  "chain": "base",
+  "verdict": "PASS",
+  "reasons": [
+    "Clean anti-bundler check (CLEAN, cluster 0.0%, fresh 29%)",
+    "Strong token score (82/100)"
+  ],
+  "score": {
+    "found": true,
+    "symbol": "DEGEN",
+    "score": 82,
+    "recommendation": "BUY",
+    "entry_mcap": 17170000,
+    "launchpad": "Clanker",
+    "has_smart_money": 1
+  },
+  "antiBundler": {
+    "verdict": "CLEAN",
+    "riskLevel": "CLEAN",
+    "score": 20,
+    "hardGate": false,
+    "bundler": {
+      "freshPct": 29,
+      "clusterPct": 0,
+      "sameBlockSupplyPct": 0.8,
+      "washFlag": "OK"
+    },
+    "dev": {
+      "currentPct": 0,
+      "source": "rpc"
+    }
+  },
+  "thesis": {
+    "mode": "token",
+    "thesesCount": 1,
+    "breakingNewsMatches": []
+  },
+  "checkedAt": "2026-12-22T18:30:00.000Z"
+}
+```
+
+### `anti_bundler` (`GET /api/anti-bundler` — $0.02 USDC)
+
+```json
+{
+  "address": "0x4ed4e862860bed51a9570b96d89af5e1b0efefed",
+  "chain": "base",
+  "symbol": "DEGEN",
+  "name": "Degen",
+  "verdict": "CLEAN",
+  "riskLevel": "CLEAN",
+  "score": 20,
+  "hardGate": false,
+  "hardGateReason": null,
+  "metrics": {
+    "priceUsd": 0.0046,
+    "mcap": 17170000,
+    "liquidityUsd": 284200,
+    "volume24h": 31700,
+    "buys1h": 22,
+    "sells1h": 26,
+    "priceChange1h": -1
+  },
+  "bundler": {
+    "freshPct": 29,
+    "clusterPct": 0,
+    "smartMoneyPct": 4.2,
+    "sameBlockBuyers": 1,
+    "sameBlockSupplyPct": 0.8,
+    "earlyBuyers": 14,
+    "top10Pct": 18.4,
+    "washFlag": "OK",
+    "reasons": []
+  },
+  "dev": {
+    "creatorAddress": "0x4ed4e862860bed51a9570b96d89af5e1b0efefed",
+    "currentPct": 0,
+    "source": "rpc"
+  },
+  "cached": false,
+  "latencyMs": 412,
+  "generatedAt": "2026-12-22T18:30:00.000Z"
+}
+```
+
+### `token_thesis` (`GET /api/thesis` — $0.01 USDC)
+
+```json
+{
+  "mode": "token",
+  "address": "0x4ed4e862860bed51a9570b96d89af5e1b0efefed",
+  "chain": "base",
+  "symbol": "DEGEN",
+  "name": "Degen",
+  "thesesCount": 1,
+  "theses": [
+    {
+      "id": 412,
+      "chain": "base",
+      "tokenAddress": "0x4ed4e862860bed51a9570b96d89af5e1b0efefed",
+      "symbol": "DEGEN",
+      "narrative": "Farcaster & Base ecosystem social tipping token",
+      "catalyst": "Strong organic holder distribution and high Base DEX liquidity",
+      "confidence": 0.86,
+      "createdAt": "2026-12-22T14:00:00.000Z"
+    }
+  ],
+  "breakingNewsMatches": [
+    {
+      "headline": "Base ecosystem daily active addresses hit new high",
+      "source": "CryptoNews",
+      "matchScore": 0.78,
+      "publishedAt": "2026-12-22T16:15:00.000Z"
+    }
+  ],
+  "ogCheck": {
+    "totalMatches": 1,
+    "og": {
+      "address": "0x4ed4e862860bed51a9570b96d89af5e1b0efefed",
+      "symbol": "DEGEN",
+      "isOg": true
+    },
+    "copycatsCount": 0,
+    "copycats": []
+  },
+  "generatedAt": "2026-12-22T18:30:00.000Z"
+}
+```
 
 ---
 
@@ -27,12 +231,12 @@ Discovery manifest: [`https://api.aitrencher.xyz/.well-known/x402.json`](https:/
 ### 1. Inspect the 402 payment challenge with `curl` (free)
 
 ```bash
-curl -i "https://api.aitrencher.xyz/api/anti-bundler?address=0x4ed4e862860bed51a9570b96d89af5e1b0efefed&chain=base"
+curl -i "https://api.aitrencher.xyz/api/pre-buy-check?address=0x4ed4e862860bed51a9570b96d89af5e1b0efefed&chain=base"
 ```
 
 ### 2. Run the MCP server with `npx`
 
-You can run the server **without** a private key first to inspect all 5 tools safely. When a tool is called without `X402_PRIVATE_KEY`, it returns the live x402 v2 price and payment instructions without spending anything.
+You can run the server **without** a private key first to inspect all 6 tools safely. When a tool is called without `X402_PRIVATE_KEY`, it returns the live x402 v2 price and payment instructions without spending anything.
 
 ```bash
 X402_PRIVATE_KEY=0xYOUR_BASE_USDC_WALLET_KEY npx -y trencherai-x402-mcp
@@ -117,4 +321,5 @@ This package also includes a ready-to-drop [`SKILL.md`](./SKILL.md) for **Cursor
 
 - Free Telegram Bot: [@TrencherAiBot](https://t.me/TrencherAiBot)
 - Website: [aitrencher.xyz](https://aitrencher.xyz)
+- OpenAPI Schema: [api.aitrencher.xyz/openapi.json](https://api.aitrencher.xyz/openapi.json)
 - x402 Manifest: [api.aitrencher.xyz/.well-known/x402.json](https://api.aitrencher.xyz/.well-known/x402.json)
