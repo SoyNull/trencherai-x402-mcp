@@ -11,6 +11,20 @@ Powered by **[x402 v2](https://www.x402.org/)** with gasless EIP-3009 USDC settl
 ---
 
 
+## Remote HTTP MCP (no install, free tools)
+
+Connect immediately over Streamable HTTP with zero local install or wallet setup:
+
+```bash
+claude mcp add --transport http trencherai https://api.aitrencher.xyz/mcp
+```
+
+- **Live free tools** (no wallet required): `get_prices` and `free_gas_tracker` (also available via `GET /api/prices` and `GET /api/free/gas-tracker`, 20 req/day per IP).
+- **Agent quickstart (`llms.txt`)**: [`https://api.aitrencher.xyz/llms.txt`](https://api.aitrencher.xyz/llms.txt)
+- **Full paid suite (auto-signing Base USDC)**: use `npx -y trencherai-x402-mcp` with `X402_PRIVATE_KEY`.
+
+---
+
 ## Endpoint Catalog (10 endpoints, x402 v2, USDC on Base)
 
 ### Trenching / Crypto Intelligence
