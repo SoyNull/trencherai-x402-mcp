@@ -4,7 +4,7 @@
 
 Zero-signup, pay-per-call **Model Context Protocol (MCP)** server and agent skill for **[TrencherAI](https://aitrencher.xyz)** deterministic on-chain crypto intelligence endpoints at `https://api.aitrencher.xyz`.
 
-Powered by **[x402 v2](https://www.x402.org/)** with gasless EIP-3009 USDC settlement on **Base** (`eip155:8453`). No API keys, no subscriptions, no rate-limit tiers — agents pay only for the exact calls they make (`$0.005`–`$0.03` USDC per call).
+Powered by **[x402 v2](https://www.x402.org/)** with gasless EIP-3009 USDC settlement on **Base** (`eip155:8453`). No API keys, no subscriptions, no rate-limit tiers — agents pay only for the exact calls they make (`$0.001`–`$0.03` USDC per call).
 
 > Want free real-time Telegram alerts for traders? Use **[@TrencherAiBot](https://t.me/TrencherAiBot)** on Telegram (free for all users).
 
@@ -25,7 +25,7 @@ claude mcp add --transport http trencherai https://api.aitrencher.xyz/mcp
 
 ---
 
-## Endpoint Catalog (10 endpoints, x402 v2, USDC on Base)
+## Endpoint Catalog (11 endpoints, x402 v2, USDC on Base)
 
 ### Trenching / Crypto Intelligence
 | MCP tool | Endpoint | Price | Key params |
@@ -46,10 +46,11 @@ claude mcp add --transport http trencherai https://api.aitrencher.xyz/mcp
 ### On-Chain Utilities
 | MCP tool | Endpoint | Price | Key params |
 |---|---|---|---|
+| `ping` | `GET /api/ping` | $0.001 | none (minimal x402 v2 wallet & settlement test route) |
 | `gas_tracker` | `GET /api/gas-tracker` | $0.001 | `chains` (base,ethereum,arbitrum,optimism) |
 | `wallet_profile` | `GET /api/wallet-profile` | $0.005 | `address`, `chain` (base), `include` (balances,code,nonce) |
 
-All endpoints are 100% deterministic (no LLM calls). Every parameter is optional except the target (`address`, `url`, `domain`), so agents can tune each call to their own strategy.
+All 11 endpoints are 100% deterministic `GET` reads (zero LLM calls, zero state mutation) and declare `x-idempotency` metadata (`idempotent: true`, `safeToRetry: true`, `sideEffects: "none"`, `replayProtection: "x402-v2-nonce"`). Every parameter is optional except the target (`address`, `url`, `domain`), so agents can tune each call to their own strategy.
 
 ## Examples
 
@@ -58,6 +59,8 @@ All endpoints are 100% deterministic (no LLM calls). Every parameter is optional
 curl -i "https://api.aitrencher.xyz/api/pre-buy-check?address=0x4ed4e862860bed51a9570b96d89af5e1b0efefed&maxInsiderPct=15&minScore=75&checks=anti-bundler,score"
 curl -i "https://api.aitrencher.xyz/api/url-to-markdown?url=https://example.com&maxChars=4000&includeLinks=false"
 curl -i "https://api.aitrencher.xyz/api/domain-intel?domain=aitrencher.xyz&checks=ssl,http"
+# Test your x402 wallet & Base USDC settlement for $0.001
+curl -i "https://api.aitrencher.xyz/api/ping"
 curl -i "https://api.aitrencher.xyz/api/gas-tracker?chains=base,optimism"
 curl -i "https://api.aitrencher.xyz/api/wallet-profile?address=0xd3c3b0b35a9252f438ac3c86ca0ce18caa02ccab&chain=base&include=balances,code"
 ```
@@ -87,6 +90,24 @@ Example `gas_tracker` response:
 }
 ```
 
+
+## Pre-Swap Safety Gate (Coinbase AgentKit / OpenClaw)
+
+Drop this 10-line guard into any Base trading agent before executing a swap:
+
+```ts
+import { wrapFetchWithPayment } from "@x402/fetch";
+const x402Fetch = wrapFetchWithPayment(fetch, signer); // Base USDC wallet
+async function canSwap(token: string) {
+  const url = `https://api.aitrencher.xyz/api/pre-buy-check?address=${token}&chain=base&maxInsiderPct=15&minScore=60`;
+  const res = await x402Fetch(url);
+  const data = await res.json();
+  if (data.verdict !== "PASS") throw new Error(`Blocked: ${data.verdict} (${data.reasons?.join("; ")})`);
+  return data;
+}
+```
+
+---
 
 ## Tools & Pricing (USDC on Base)
 
