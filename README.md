@@ -54,6 +54,14 @@ claude mcp add --transport http trencherai https://api.aitrencher.xyz/mcp
 
 All 11 endpoints are 100% deterministic `GET` reads (zero LLM calls, zero state mutation) and declare `x-idempotency` metadata (`idempotent: true`, `safeToRetry: true`, `sideEffects: "none"`, `replayProtection: "x402-v2-nonce"`). Every parameter is optional except the target (`address`, `url`, `domain`), so agents can tune each call to their own strategy.
 
+## Ready-to-Run Developer Examples
+
+| Example | What it does | Cost per run |
+| :--- | :--- | :--- |
+| [`examples/base-prebuy-guard`](./examples/base-prebuy-guard) | `shouldBuyToken()` PASS/BLOCK gate to call before every swap in a Base sniper or trading bot | $0.02 ($0.04 with strict anti-bundler) |
+| [`examples/smart-money-watcher`](./examples/smart-money-watcher) | 24/7 smart money poller that auto pre-buy-checks new tokens under a hard session budget | $0.03 per poll + $0.02 per new token (default cap $0.25) |
+| [`examples/claude-cursor-due-diligence`](./examples/claude-cursor-due-diligence) | MCP configs + skill for Claude Code / Cursor / OpenClaw that output a PASS/WARN/BLOCK verdict | ~$0.045 per token |
+
 ## Examples
 
 ```bash

@@ -1,0 +1,16 @@
+{
+  "name": "trencherai-base-prebuy-guard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pay-per-call x402 pre-buy guard for Base trading bots",
+  "type": "module",
+  "engines": {
+    "node": ">=20.6.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env index.mjs"
+  },
+  "dependencies": {
+    "viem": "^2.30.0"
+  }
+}

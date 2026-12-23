@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "trencherai": {
+      "type": "http",
+      "url": "https://api.aitrencher.xyz/mcp"
+    }
+  }
+}

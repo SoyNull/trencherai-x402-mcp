@@ -1,0 +1,16 @@
+{
+  "name": "trencherai-smart-money-watcher",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Budget-capped smart money watcher with automatic pre-buy checks",
+  "type": "module",
+  "engines": {
+    "node": ">=20.6.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env index.mjs"
+  },
+  "dependencies": {
+    "viem": "^2.30.0"
+  }
+}
