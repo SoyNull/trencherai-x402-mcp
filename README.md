@@ -1,6 +1,7 @@
 # trencherai-x402-mcp
 
 [![TrencherAI x402 MCP server](https://glama.ai/mcp/servers/SoyNull/trencherai-x402-mcp/badges/score.svg)](https://glama.ai/mcp/servers/SoyNull/trencherai-x402-mcp)
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/soynull/trencherai-x402-mcp)
 
 Zero-signup, pay-per-call **Model Context Protocol (MCP)** server and agent skill for **[TrencherAI](https://aitrencher.xyz)** deterministic on-chain crypto intelligence endpoints at `https://api.aitrencher.xyz`.
 
