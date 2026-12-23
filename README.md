@@ -21,17 +21,18 @@ Connect immediately over Streamable HTTP with zero local install or wallet setup
 claude mcp add --transport http trencherai https://api.aitrencher.xyz/mcp
 ```
 
-- **Live free tools** (no wallet required): `get_prices` and `free_gas_tracker` (also available via `GET /api/prices` and `GET /api/free/gas-tracker`, 20 req/day per IP).
+- **Live free tools** (no wallet required): `get_prices`, `free_gas_tracker` (also available via `GET /api/prices` and `GET /api/free/gas-tracker`, 20 req/day per IP) and `free_pre_buy_check` (`GET /api/free/pre-buy-check`, 10 req/day per IP).
 - **Agent quickstart (`llms.txt`)**: [`https://api.aitrencher.xyz/llms.txt`](https://api.aitrencher.xyz/llms.txt)
 - **Full paid suite (auto-signing Base USDC)**: use `npx -y trencherai-x402-mcp` with `X402_PRIVATE_KEY`.
 
 ---
 
-## Endpoint Catalog (11 endpoints, x402 v2, USDC on Base)
+## Endpoint Catalog (12 endpoints, x402 v2, USDC on Base)
 
 ### Trenching / Crypto Intelligence
 | MCP tool | Endpoint | Price | Key params |
 |---|---|---|---|
+| `honeypot_check` | `GET /api/honeypot-check` | $0.003 | `token`, `chain` (`base`) |
 | `pre_buy_check` | `GET /api/pre-buy-check` | $0.02 | `address`, `chain`, `maxInsiderPct` (25), `minScore` (65), `checks` (anti-bundler,score,thesis) |
 | `anti_bundler` | `GET /api/anti-bundler` | $0.02 | `address`, `chain`, `creator` |
 | `token_thesis` | `GET /api/thesis` | $0.01 | `address`, `chain`, `limit`, `news_hours` |
@@ -52,7 +53,7 @@ claude mcp add --transport http trencherai https://api.aitrencher.xyz/mcp
 | `gas_tracker` | `GET /api/gas-tracker` | $0.001 | `chains` (base,ethereum,arbitrum,optimism) |
 | `wallet_profile` | `GET /api/wallet-profile` | $0.005 | `address`, `chain` (base), `include` (balances,code,nonce) |
 
-All 11 endpoints are 100% deterministic `GET` reads (zero LLM calls, zero state mutation) and declare `x-idempotency` metadata (`idempotent: true`, `safeToRetry: true`, `sideEffects: "none"`, `replayProtection: "x402-v2-nonce"`). Every parameter is optional except the target (`address`, `url`, `domain`), so agents can tune each call to their own strategy.
+All 12 endpoints are 100% deterministic `GET` reads (zero LLM calls, zero state mutation) and declare `x-idempotency` metadata (`idempotent: true`, `safeToRetry: true`, `sideEffects: "none"`, `replayProtection: "x402-v2-nonce"`). Every parameter is optional except the target (`address`, `url`, `domain`), so agents can tune each call to their own strategy.
 
 ## Ready-to-Run Developer Examples
 
@@ -116,6 +117,56 @@ async function canSwap(token: string) {
   return data;
 }
 ```
+
+---
+
+## Coinbase AgentKit ActionProvider
+
+[`agentkit/trencherActionProvider.ts`](./agentkit/trencherActionProvider.ts) is a drop-in AgentKit `ActionProvider` that exposes TrencherAI token-safety checks as agent actions. Paid actions are settled pay-per-call in USDC on Base through `@x402/fetch`; the free preview needs no wallet.
+
+| Action | Endpoint | Price |
+|---|---|---|
+| `TrencherActionProvider_honeypot_check` | `GET /api/honeypot-check` (`token`, `chain`) | $0.003 |
+| `TrencherActionProvider_pre_buy_check` | `GET /api/pre-buy-check` (`address`, `chain`, `maxInsiderPct`, `minScore`, `checks`) | $0.02 |
+| `TrencherActionProvider_score_token` | `GET /api/score-token` (`address`) | $0.01 |
+| `TrencherActionProvider_anti_bundler` | `GET /api/anti-bundler` (`address`, `chain`, `creator`) | $0.02 |
+| `TrencherActionProvider_smart_money_activity` | `GET /api/smart-money/activity` (`hours`, `limit`) | $0.03 |
+| `TrencherActionProvider_free_pre_buy_check` | `GET /api/free/pre-buy-check` (`token`, `chain`) | free (10 req/day per IP) |
+
+### Setup
+
+Copy `agentkit/trencherActionProvider.ts` into your project, then:
+
+```bash
+npm install @coinbase/agentkit @x402/fetch @x402/core @x402/evm viem zod@^3 reflect-metadata
+```
+
+Enable decorators in `tsconfig.json`:
+
+```json
+{ "compilerOptions": { "experimentalDecorators": true, "emitDecoratorMetadata": true } }
+```
+
+### Usage
+
+```ts
+import { AgentKit } from "@coinbase/agentkit";
+import { privateKeyToAccount } from "viem/accounts";
+import { trencherActionProvider } from "./agentkit/trencherActionProvider.js";
+
+// Base wallet holding USDC. Only used to sign x402 payments; never sent anywhere.
+const signer = privateKeyToAccount(process.env.X402_PRIVATE_KEY as `0x${string}`);
+
+const agentKit = await AgentKit.from({
+  cdpApiKeyId: process.env.CDP_API_KEY_ID,
+  cdpApiKeySecret: process.env.CDP_API_KEY_SECRET,
+  actionProviders: [
+    trencherActionProvider({ signer, maxPriceUsd: 0.05 }), // hard cap per paid call
+  ],
+});
+```
+
+Then hand `agentKit.getActions()` to your AgentKit framework adapter (Vercel AI SDK, LangChain, OpenAI Agents) as usual. `free_pre_buy_check` works even when no `signer` is configured. Paid-on-proof: if TrencherAI upstream data is unavailable the API answers `503` and the payment is not settled, so the agent is not charged.
 
 ---
 
